@@ -1,0 +1,61 @@
+name: Refresh Materialized View
+
+on:
+  workflow_dispatch:
+    inputs:
+      target_mv:
+        description: Materialized view to refresh (includes dependency chain)
+        required: true
+        type: choice
+        options:
+          - mv_dim_date
+          - mv_dim_customer
+          - mv_dim_product
+          - mv_fact_orders
+          - mv_fact_order_items
+          - mv_agg_daily_sales
+          - mv_agg_customer_ltv
+          - mv_reporting_dashboard
+      mock_mode:
+        description: Simulate refresh with delays (no real DB) — playground default
+        required: true
+        type: boolean
+        default: true
+
+# Prevent two refreshes from overlapping (GitLab resource_group equivalent)
+concurrency:
+  group: mv-refresh
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    name: Refresh ${{ inputs.target_mv }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    env:
+      TARGET_MV: ${{ inputs.target_mv }}
+      MOCK_MODE: ${{ inputs.mock_mode }}
+      # Live DB credentials — only used when mock_mode is false.
+      # Configure as GitHub Actions secrets (Settings → Secrets and variables).
+      DB_HOST: ${{ secrets.DB_HOST }}
+      DB_PORT: ${{ secrets.DB_PORT }}
+      DB_NAME: ${{ secrets.DB_NAME }}
+      DB_USER: ${{ secrets.DB_USER }}
+      DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Refresh materialized view chain
+        run: python scripts/refresh_mv.py --target "$TARGET_MV"

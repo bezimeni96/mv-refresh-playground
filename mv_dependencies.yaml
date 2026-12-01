@@ -1,0 +1,66 @@
+# Materialized view dependency graph (playground mock data).
+# Each key is a view name. `depends_on` lists immediate parents that must
+# refresh before this view. `concurrently` maps to REFRESH MATERIALIZED VIEW
+# CONCURRENTLY (requires a unique index in real Postgres).
+#
+# DAG sketch (diamond + chain):
+#
+#   mv_dim_date ──┐
+#                 ├──► mv_fact_orders ──┬──► mv_agg_daily_sales ──┐
+#   mv_dim_customer ┘                   │                         ├──► mv_reporting_dashboard
+#                                       └──► mv_agg_customer_ltv ─┘
+#   mv_dim_product ──► mv_fact_order_items ──► mv_agg_daily_sales
+#                      (also depends on mv_fact_orders)
+
+schema: public
+
+views:
+  mv_dim_date:
+    depends_on: []
+    concurrently: true
+    # Simulated refresh duration in mock mode (seconds)
+    mock_delay_seconds: 1.0
+
+  mv_dim_customer:
+    depends_on: []
+    concurrently: true
+    mock_delay_seconds: 1.5
+
+  mv_dim_product:
+    depends_on: []
+    concurrently: true
+    mock_delay_seconds: 1.0
+
+  mv_fact_orders:
+    depends_on:
+      - mv_dim_date
+      - mv_dim_customer
+    concurrently: false
+    mock_delay_seconds: 2.5
+
+  mv_fact_order_items:
+    depends_on:
+      - mv_fact_orders
+      - mv_dim_product
+    concurrently: false
+    mock_delay_seconds: 3.0
+
+  mv_agg_daily_sales:
+    depends_on:
+      - mv_fact_order_items
+    concurrently: true
+    mock_delay_seconds: 2.0
+
+  mv_agg_customer_ltv:
+    depends_on:
+      - mv_fact_orders
+      - mv_dim_customer
+    concurrently: true
+    mock_delay_seconds: 2.0
+
+  mv_reporting_dashboard:
+    depends_on:
+      - mv_agg_daily_sales
+      - mv_agg_customer_ltv
+    concurrently: false
+    mock_delay_seconds: 1.5
