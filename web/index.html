@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="sr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MV Refresh</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0e1116;
+      --surface: #161b22;
+      --surface-2: #1c2128;
+      --line: #30363d;
+      --text: #e6edf3;
+      --muted: #8b949e;
+      --faint: #6e7681;
+      --green: #238636;
+      --green-line: #2ea043;
+      --green-bright: #3fb950;
+      --blue: #58a6ff;
+      --red: #f85149;
+      --focus: #58a6ff;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font: 14px/1.45 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    }
+
+    main {
+      width: min(640px, calc(100% - 32px));
+      margin: 40px auto 64px;
+    }
+
+    h1 {
+      margin: 0 0 6px;
+      font-size: 22px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+    }
+
+    .lead, .meta, .hint {
+      color: var(--muted);
+    }
+
+    .lead { margin: 0 0 8px; }
+
+    .meta {
+      margin: 0 0 20px;
+      font-size: 12px;
+    }
+
+    .meta code, .wire code, .step code, .sql {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
+    form {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 16px;
+    }
+
+    label, .field-label {
+      display: block;
+      margin-bottom: 6px;
+      font-weight: 600;
+    }
+
+    .req { color: var(--faint); font-weight: 400; }
+
+    input[type="text"], input[type="search"] {
+      width: 100%;
+      height: 34px;
+      padding: 0 10px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: var(--bg);
+      color: var(--text);
+      font: inherit;
+    }
+
+    input:focus-visible, button:focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    .combo { position: relative; }
+
+    .list {
+      margin-top: 6px;
+      border: 1px solid var(--blue);
+      border-radius: 6px;
+      background: var(--bg);
+      max-height: 240px;
+      overflow: auto;
+    }
+
+    .list[hidden] { display: none; }
+
+    .option, .empty {
+      display: flex;
+      width: 100%;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 8px 10px;
+      border: 0;
+      border-top: 1px solid var(--line);
+      background: transparent;
+      color: var(--text);
+      font: inherit;
+      text-align: left;
+    }
+
+    .option:first-child, .empty { border-top: 0; }
+
+    .option { cursor: pointer; }
+
+    .option[aria-selected="true"], .option:hover {
+      background: var(--surface-2);
+    }
+
+    .option .kind, .empty {
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .empty { display: block; }
+
+    .field-id {
+      margin: 6px 0 0;
+      color: var(--faint);
+      font-size: 12px;
+    }
+
+    .toggle-row {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+      margin-top: 16px;
+    }
+
+    .switch {
+      flex: 0 0 auto;
+      width: 36px;
+      height: 20px;
+      margin-top: 2px;
+      padding: 2px;
+      border: 0;
+      border-radius: 999px;
+      background: var(--line);
+      cursor: pointer;
+    }
+
+    .switch .thumb {
+      display: block;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #ffffff;
+      transform: translateX(0);
+    }
+
+    .switch[aria-checked="true"] { background: var(--green-bright); }
+
+    .switch[aria-checked="true"] .thumb { transform: translateX(16px); }
+
+    .toggle-copy { display: flex; flex-direction: column; gap: 2px; }
+
+    .toggle-copy span { color: var(--muted); font-size: 12px; }
+
+    .chain {
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px solid var(--line);
+    }
+
+    .chain h2 {
+      margin: 0 0 4px;
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .chain ol {
+      list-style: none;
+      margin: 10px 0 0;
+      padding: 0;
+    }
+
+    .step {
+      padding: 8px 0;
+      border-top: 1px solid var(--line);
+    }
+
+    .step header {
+      display: flex;
+      gap: 8px;
+      align-items: baseline;
+    }
+
+    .step .idx {
+      width: 1.4em;
+      color: var(--faint);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .step .mode, .step .delay, .step .target-mark {
+      margin-left: auto;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .step .target-mark { margin-left: 8px; color: var(--blue); }
+
+    .sql {
+      display: block;
+      margin: 4px 0 0 1.4em;
+      color: var(--muted);
+      font-size: 12px;
+      overflow-x: auto;
+      white-space: nowrap;
+    }
+
+    .wire {
+      margin: 14px 0 0;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 14px;
+    }
+
+    button.primary {
+      height: 32px;
+      padding: 0 14px;
+      border: 1px solid var(--green-line);
+      border-radius: 6px;
+      background: var(--green);
+      color: #ffffff;
+      font: inherit;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    button.primary:disabled {
+      opacity: 0.55;
+      cursor: progress;
+    }
+
+    #status {
+      min-height: 1.4em;
+      margin: 12px 0 0;
+      font-size: 13px;
+    }
+
+    #status.error { color: var(--red); }
+    #status.ok { color: var(--green-bright); }
+
+    #status a { color: var(--blue); }
+
+    .ref-field { margin-top: 16px; }
+
+    .ref-field input { max-width: 220px; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Osveži materialized view</h1>
+    <p class="lead">Stranica šalje postojeći workflow <code>refresh-mv.yml</code>. Baza se otvara samo u tom jobu.</p>
+    <p class="meta" id="meta">Učitavam katalog…</p>
+
+    <form id="dispatch-form">
+      <div class="combo" id="combo">
+        <label for="view-search">Materialized view <span class="req">*</span></label>
+        <input
+          id="view-search"
+          type="search"
+          role="combobox"
+          aria-autocomplete="list"
+          aria-expanded="false"
+          aria-controls="view-list"
+          autocomplete="off"
+          placeholder="Pretraži view-ove"
+          disabled
+        >
+        <div id="view-list" class="list" role="listbox" hidden></div>
+        <p class="field-id">target_mv · izvor mv_dependencies.yaml</p>
+      </div>
+
+      <div class="toggle-row">
+        <button
+          type="button"
+          id="mock-toggle"
+          class="switch"
+          role="switch"
+          aria-checked="true"
+          aria-labelledby="mock-label"
+        >
+          <span class="thumb"></span>
+        </button>
+        <div class="toggle-copy">
+          <span id="mock-label">Simuliraj refresh, bez prave baze</span>
+          <span>playground podrazumevano · mock_mode</span>
+        </div>
+      </div>
+
+      <div class="ref-field">
+        <label for="ref-input">Grana</label>
+        <input id="ref-input" type="text" value="main" spellcheck="false" autocomplete="off">
+        <p class="field-id">ref za workflow_dispatch</p>
+      </div>
+
+      <section class="chain" id="chain" aria-live="polite">
+        <h2 id="chain-title">Lanac</h2>
+        <p class="hint" id="chain-summary"></p>
+        <ol id="chain-list"></ol>
+      </section>
+
+      <p class="wire" id="wire"></p>
+
+      <div class="actions">
+        <button type="submit" class="primary" id="run-button" disabled>Pokreni workflow</button>
+      </div>
+      <p id="status" role="status"></p>
+    </form>
+  </main>
+
+  <script>
+    const search = document.getElementById("view-search");
+    const list = document.getElementById("view-list");
+    const combo = document.getElementById("combo");
+    const toggle = document.getElementById("mock-toggle");
+    const refInput = document.getElementById("ref-input");
+    const form = document.getElementById("dispatch-form");
+    const runButton = document.getElementById("run-button");
+    const statusEl = document.getElementById("status");
+    const metaEl = document.getElementById("meta");
+    const chainTitle = document.getElementById("chain-title");
+    const chainSummary = document.getElementById("chain-summary");
+    const chainList = document.getElementById("chain-list");
+    const wire = document.getElementById("wire");
+
+    const state = {
+      views: [],
+      target: "",
+      mock: true,
+      open: false,
+      query: "",
+      highlight: 0,
+      repository: "",
+      actionsUrl: "",
+      busy: false,
+    };
+
+    function groupOf(name) {
+      if (name.includes("_dim_")) return "dimension";
+      if (name.includes("_fact_")) return "fact";
+      if (name.includes("_agg_")) return "aggregate";
+      return "report";
+    }
+
+    function matches() {
+      const query = state.query.trim().toLowerCase();
+      if (!query) return state.views;
+      return state.views.filter((view) => {
+        return view.name.toLowerCase().includes(query) || groupOf(view.name).includes(query);
+      });
+    }
+
+    function selectedView() {
+      return state.views.find((view) => view.name === state.target) || null;
+    }
+
+    function setStatus(message, kind) {
+      statusEl.className = kind || "";
+      statusEl.replaceChildren();
+      if (message instanceof Node) statusEl.append(message);
+      else statusEl.textContent = message || "";
+    }
+
+    function renderList() {
+      const items = matches();
+      list.replaceChildren();
+      search.setAttribute("aria-expanded", state.open ? "true" : "false");
+      list.hidden = !state.open;
+      if (!state.open) return;
+
+      if (items.length === 0) {
+        const empty = document.createElement("div");
+        empty.className = "empty";
+        empty.textContent = "Nema view-a za „" + state.query.trim() + "“.";
+        list.append(empty);
+        return;
+      }
+
+      if (state.highlight >= items.length) state.highlight = items.length - 1;
+      if (state.highlight < 0) state.highlight = 0;
+
+      items.forEach((view, index) => {
+        const option = document.createElement("button");
+        option.type = "button";
+        option.className = "option";
+        option.setAttribute("role", "option");
+        option.setAttribute("aria-selected", index === state.highlight ? "true" : "false");
+        const name = document.createElement("span");
+        name.textContent = view.name;
+        const kind = document.createElement("span");
+        kind.className = "kind";
+        kind.textContent = groupOf(view.name);
+        option.append(name, kind);
+        option.addEventListener("mousedown", (event) => event.preventDefault());
+        option.addEventListener("click", () => choose(view.name));
+        list.append(option);
+      });
+
+      const current = list.querySelector('[aria-selected="true"]');
+      if (current) current.scrollIntoView({ block: "nearest" });
+    }
+
+    function renderChain() {
+      const view = selectedView();
+      chainList.replaceChildren();
+      if (!view) {
+        chainTitle.textContent = "Lanac";
+        chainSummary.textContent = "";
+        wire.textContent = "";
+        return;
+      }
+
+      chainTitle.textContent = "Lanac za " + view.name;
+      const order = view.refresh_order;
+      const seconds = order.reduce((sum, step) => sum + step.mock_delay_seconds, 0);
+      chainSummary.textContent = state.mock
+        ? order.length + " view-ova · simulirano " + seconds.toFixed(1) + " s"
+        : order.length + " view-ova · job otvara pravu bazu";
+
+      order.forEach((step, index) => {
+        const item = document.createElement("li");
+        item.className = "step";
+        const header = document.createElement("header");
+        const idx = document.createElement("span");
+        idx.className = "idx";
+        idx.textContent = String(index + 1);
+        const name = document.createElement("code");
+        name.textContent = step.name;
+        const mode = document.createElement("span");
+        mode.className = "mode";
+        mode.textContent = step.concurrently ? "CONCURRENTLY" : "blocking";
+        header.append(idx, name, mode);
+        if (state.mock) {
+          const delay = document.createElement("span");
+          delay.className = "delay";
+          delay.textContent = step.mock_delay_seconds.toFixed(1) + " s";
+          header.append(delay);
+        }
+        if (step.name === view.name) {
+          const mark = document.createElement("span");
+          mark.className = "target-mark";
+          mark.textContent = "cilj";
+          header.append(mark);
+        }
+        const sql = document.createElement("code");
+        sql.className = "sql";
+        sql.textContent = step.sql;
+        item.append(header, sql);
+        chainList.append(item);
+      });
+
+      const ref = refInput.value.trim() || "main";
+      wire.textContent =
+        "workflow_dispatch · target_mv=" + view.name +
+        " · mock_mode=" + (state.mock ? "true" : "false") +
+        " · ref=" + ref;
+    }
+
+    function choose(name) {
+      state.target = name;
+      state.query = "";
+      state.open = false;
+      search.value = name;
+      renderList();
+      renderChain();
+    }
+
+    function openList() {
+      state.open = true;
+      state.query = "";
+      const index = state.views.findIndex((view) => view.name === state.target);
+      state.highlight = index >= 0 ? index : 0;
+      renderList();
+    }
+
+    search.addEventListener("focus", () => {
+      if (search.disabled) return;
+      openList();
+      search.select();
+    });
+
+    search.addEventListener("input", () => {
+      state.open = true;
+      state.query = search.value;
+      state.highlight = 0;
+      renderList();
+    });
+
+    search.addEventListener("keydown", (event) => {
+      const items = matches();
+      if (event.key === "ArrowDown") {
+        event.preventDefault();
+        if (!state.open) openList();
+        else state.highlight = Math.min(state.highlight + 1, Math.max(items.length - 1, 0));
+        renderList();
+      } else if (event.key === "ArrowUp") {
+        event.preventDefault();
+        if (!state.open) openList();
+        else state.highlight = Math.max(state.highlight - 1, 0);
+        renderList();
+      } else if (event.key === "Enter" && state.open) {
+        event.preventDefault();
+        const view = items[state.highlight];
+        if (view) choose(view.name);
+      } else if (event.key === "Escape") {
+        state.open = false;
+        state.query = "";
+        search.value = state.target;
+        renderList();
+      }
+    });
+
+    document.addEventListener("click", (event) => {
+      if (!combo.contains(event.target)) {
+        state.open = false;
+        state.query = "";
+        if (state.target) search.value = state.target;
+        renderList();
+      }
+    });
+
+    toggle.addEventListener("click", () => {
+      state.mock = !state.mock;
+      toggle.setAttribute("aria-checked", state.mock ? "true" : "false");
+      renderChain();
+    });
+
+    refInput.addEventListener("input", renderChain);
+
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      if (state.busy || !state.target) return;
+      state.busy = true;
+      runButton.disabled = true;
+      setStatus("Šaljem workflow_dispatch…");
+      try {
+        const response = await fetch("/api/dispatch", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            target_mv: state.target,
+            mock_mode: state.mock,
+            ref: refInput.value.trim() || "main",
+          }),
+        });
+        const body = await response.json();
+        if (!response.ok || !body.ok) {
+          setStatus(body.error || "Dispatch nije uspeo.", "error");
+          return;
+        }
+        const line = document.createElement("span");
+        line.append("Workflow je pokrenut za ");
+        const code = document.createElement("code");
+        code.textContent = body.target_mv;
+        line.append(code, ". ");
+        const link = document.createElement("a");
+        link.href = body.actions_url;
+        link.target = "_blank";
+        link.rel = "noreferrer";
+        link.textContent = "Otvori Actions";
+        line.append(link);
+        setStatus(line, "ok");
+      } catch (error) {
+        setStatus("Stranica nije dobila odgovor servera.", "error");
+      } finally {
+        state.busy = false;
+        runButton.disabled = false;
+      }
+    });
+
+    async function init() {
+      try {
+        const response = await fetch("/api/catalog");
+        const body = await response.json();
+        if (!response.ok || !body.ok) {
+          setStatus(body.error || "Katalog nije učitan.", "error");
+          return;
+        }
+        state.views = body.views;
+        state.repository = body.repository;
+        state.actionsUrl = body.actions_url;
+        refInput.value = body.ref || "main";
+        const via = body.dispatch_via === "token"
+          ? "pokretanje preko GITHUB_TOKEN"
+          : body.dispatch_via === "gh"
+            ? "pokretanje preko gh"
+            : "pokretanje nije podešeno (gh auth login ili GITHUB_TOKEN)";
+        metaEl.textContent = body.repository + " · " + body.workflow + " · " + via;
+        search.disabled = false;
+        runButton.disabled = false;
+        const preferred = state.views.find((view) => view.name === "mv_reporting_dashboard");
+        choose((preferred || state.views[0]).name);
+      } catch (error) {
+        setStatus("Katalog nije učitan.", "error");
+      }
+    }
+
+    init();
+  </script>
+</body>
+</html>
