@@ -5,10 +5,10 @@
 #
 # DAG sketch (diamond + chain):
 #
-#   mv_dim_date ──┐
-#                 ├──► mv_fact_orders ──┬──► mv_agg_daily_sales ──┐
-#   mv_dim_customer ┘                   │                         ├──► mv_reporting_dashboard
-#                                       └──► mv_agg_customer_ltv ─┘
+#   mv_dim_date   ──┐
+#                   ├──► mv_fact_orders ──┬──► mv_agg_daily_sales ──┐
+#   mv_dim_customer ┘                     │                         ├──► mv_reporting_dashboard
+#                                         └──► mv_agg_customer_ltv ─┘
 #   mv_dim_product ──► mv_fact_order_items ──► mv_agg_daily_sales
 #                      (also depends on mv_fact_orders)
 
